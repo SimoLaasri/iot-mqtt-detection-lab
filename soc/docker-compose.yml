@@ -1,0 +1,50 @@
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: soc-prometheus
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.listen-address=0.0.0.0:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  loki:
+    image: grafana/loki:2.9.8
+    container_name: soc-loki
+    network_mode: host
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - ./loki/data:/loki
+
+  promtail:
+    image: grafana/promtail:2.9.8
+    container_name: soc-promtail
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - loki
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/log/suricata:/var/log/suricata:ro
+      - /var/log/smartcare-ml:/var/log/smartcare-ml:ro
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: soc-grafana
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - loki
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-SmartCare2026}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./grafana/data:/var/lib/grafana

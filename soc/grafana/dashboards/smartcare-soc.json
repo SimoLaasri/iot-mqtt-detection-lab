@@ -1,0 +1,122 @@
+{
+  "uid": "smartcare-soc-main",
+  "title": "SmartCare SOC — Détection d'Anomalies Sans Fil & IoT (Suricata + IA)",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Score de Risque IA (Isolation Forest)",
+      "type": "gauge",
+      "gridPos": { "h": 7, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus_ds" },
+      "targets": [{ "expr": "smartcare_ml_risk_score", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 0.5 },
+              { "color": "red", "value": 0.7 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "État Comportemental du Réseau IoT",
+      "type": "stat",
+      "gridPos": { "h": 7, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus_ds" },
+      "targets": [{ "expr": "smartcare_ml_is_anomalous", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "NORMAL (SÉCURISÉ)", "color": "green" },
+                "1": { "text": "ANOMALIE DÉTECTÉE !", "color": "red" }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      },
+      "options": { "colorMode": "background", "graphMode": "none", "textMode": "value" }
+    },
+    {
+      "id": 3,
+      "title": "Débit Trafic IoT / MQTT (Paquets / sec)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus_ds" },
+      "targets": [{ "expr": "smartcare_window_pkt_rate", "legendFormat": "Paquets/s", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "title": "Télémétrie Cuisine & Z-Score Physique",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus_ds" },
+      "targets": [
+        { "expr": "smartcare_kitchen_temp_celsius", "legendFormat": "Température (°C)", "refId": "A" },
+        { "expr": "smartcare_max_sensor_zscore", "legendFormat": "Z-Score Max Capteurs", "refId": "B" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Timeline du Score d'Anomalie IA (Isolation Forest)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus_ds" },
+      "targets": [{ "expr": "smartcare_ml_risk_score", "legendFormat": "Indice de Risque IA (0-1)", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "custom": { "fillOpacity": 20, "lineWidth": 2 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 0.7 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Alertes Signatures NIDS — Suricata (eve.json)",
+      "type": "logs",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "loki", "uid": "loki_ds" },
+      "targets": [{ "expr": "{job=\"suricata\"} |= \"\\\"event_type\\\":\\\"alert\\\"\"", "refId": "A" }],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" }
+    },
+    {
+      "id": 7,
+      "title": "Alertes IA Comportementales & Forensique Sans Fil 802.11",
+      "type": "logs",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "loki", "uid": "loki_ds" },
+      "targets": [{ "expr": "{job=\"ml_detector\"}", "refId": "A" }],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" }
+    }
+  ]
+}

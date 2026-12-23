@@ -1,0 +1,23 @@
+# Local Suricata signatures for the SmartCare MQTT lab (192.168.50.10).
+# Alert messages keep the French labels recorded in logs/suricata-fast.sample.log and the submitted report.
+
+# SID 1000001: burst of TCP SYN packets toward the IoT gateway from outside the sensor subnet.
+alert tcp ![10.10.10.0/24,192.168.50.10,192.168.50.30,192.168.50.1] any -> 192.168.50.10 any (msg:"SMARTCARE-NIDS [RECON] Scan de ports detecte vers Passerelle IoT"; flags:S; detection_filter:track by_src, count 15, seconds 5; classtype:attempted-recon; sid:1000001; rev:1;)
+
+# SID 1000002: MQTT SUBSCRIBE (0x82) containing a root '#' wildcard filter (0x00 0x01 0x23).
+alert tcp !127.0.0.1 any -> 192.168.50.10 1883 (msg:"SMARTCARE-NIDS [SNIFFING] Souscription MQTT Wildcard global (#) non autorisee"; flow:to_server,established; content:"|82|"; offset:0; depth:1; content:"|00 01 23|"; distance:1; classtype:policy-violation; sid:1000002; rev:1;)
+
+# SID 1000003: plaintext MQTT CONNECT (0x10 ... "MQTT") from a host outside the 10.10.10.0/24 sensor namespace.
+alert tcp !10.10.10.0/24 any -> 192.168.50.10 1883 (msg:"SMARTCARE-NIDS [POLICY] Connexion MQTT non chiffree depuis un hote externe au sous-reseau capteurs"; flow:to_server,established; content:"|10|"; offset:0; depth:1; content:"MQTT"; distance:1; within:10; detection_filter:track by_src, count 1, seconds 30; classtype:policy-violation; sid:1000003; rev:1;)
+
+# SID 1000004: repeated MQTT CONNACK responses (0x20 0x02 0x00 RC) with return code >= 4 (bad credentials / not authorized).
+alert tcp 192.168.50.10 1883 -> any any (msg:"SMARTCARE-NIDS [AUTH-ANOMALY] Echecs multiples d'authentification MQTT (CONNACK Not Authorized)"; flow:from_server,established; content:"|20 02 00|"; offset:0; depth:3; byte_test:1,>=,4,3; detection_filter:track by_dst, count 5, seconds 10; classtype:unsuccessful-user; sid:1000004; rev:1;)
+
+# SID 1000005: plaintext command unlocking the smart door topic from a non-loopback client.
+alert tcp !127.0.0.1 any -> 192.168.50.10 1883 (msg:"SMARTCARE-NIDS [CRITICAL] Commande distante UNLOCKED detectee sur la serrure connectee"; flow:to_server,established; content:"smartcare/entree/door/cmd"; content:"UNLOCKED"; distance:0; classtype:trojan-activity; sid:1000005; rev:1;)
+
+# SID 1000006: high-rate TCP PSH+ACK burst to plaintext MQTT port 1883.
+alert tcp any any -> 192.168.50.10 1883 (msg:"SMARTCARE-NIDS [DOS] Anomalie volumetrique - Flood de trames MQTT PUBLISH"; flow:to_server,established; flags:PA; detection_filter:track by_src, count 100, seconds 5; classtype:attempted-dos; sid:1000006; rev:1;)
+
+# SID 1000007: high-rate TCP SYN burst against the TLS-enabled MQTTS listener on port 8883.
+alert tcp any any -> 192.168.50.10 8883 (msg:"SMARTCARE-NIDS [DOS-TLS] Rafale anormale de connexions sur le broker MQTTS (8883)"; flags:S; detection_filter:track by_src, count 35, seconds 5; classtype:attempted-dos; sid:1000007; rev:1;)

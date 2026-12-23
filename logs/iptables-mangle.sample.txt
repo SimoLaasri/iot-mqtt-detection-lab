@@ -1,0 +1,22 @@
+Chain PREROUTING (policy ACCEPT 46770 packets, 10M bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+13821 1941K TEE        0    --  veth-edge *       0.0.0.0/0            0.0.0.0/0            TEE gw:192.168.50.30
+    0     0 RETURN     0    --  ens34  *       192.168.50.30        0.0.0.0/0           
+ 8106  968K RETURN     0    --  ens34  *       192.168.50.1         0.0.0.0/0           
+  813 1863K TEE        0    --  ens34  *       0.0.0.0/0            0.0.0.0/0            TEE gw:192.168.50.30
+
+Chain INPUT (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain POSTROUTING (policy ACCEPT 60181 packets, 25M bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+ 8603 1145K TEE        0    --  *      veth-edge  0.0.0.0/0            0.0.0.0/0            TEE gw:192.168.50.30
+    0     0 RETURN     0    --  *      ens34   0.0.0.0/0            192.168.50.30       
+ 2889   13M RETURN     0    --  *      ens34   0.0.0.0/0            192.168.50.1        
+24775 5105K TEE        0    --  *      ens34   0.0.0.0/0            0.0.0.0/0            TEE gw:192.168.50.30

@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated runtime secrets, certs, and serialized models
+edge/mosquitto/certs/
+edge/mosquitto/passwd
+edge/mosquitto/active.conf
+edge/mosquitto/data/
+edge/mosquitto/log/
+edge/node-red/flows_cred.json
+edge/simulators/mode.env
+soc/grafana/data/
+soc/loki/data/
+soc/ml-engine/artifacts/
+*.joblib
+
+# OS metadata
+.DS_Store
+Thumbs.db

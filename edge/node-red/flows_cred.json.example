@@ -1,0 +1,6 @@
+{
+  "mqtt_broker_local": {
+    "user": "nodered_hub",
+    "password": "CHANGE_OR_MATCH_SETUP_EDGE"
+  }
+}

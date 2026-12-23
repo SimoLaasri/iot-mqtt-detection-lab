@@ -1,0 +1,69 @@
+name: Offline detection check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install Suricata, ShellCheck, and Python venv
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            python3-venv shellcheck suricata
+          suricata -V
+
+      - name: Lint shell scripts
+        run: |
+          shellcheck edge/setup-edge.sh edge/switch-mode.sh edge/mosquitto/generate-certs.sh soc/setup-soc.sh
+
+      - name: Verify committed PCAP fixtures are reproducible
+        working-directory: demo
+        run: |
+          expected=$(sha256sum mqtt-benign.pcap mqtt-suspicious.pcap mqtt-fdi-stealth.pcap wifi-management.pcap)
+          python3 generate_pcaps.py
+          sha256sum --check <<< "$expected"
+
+      - name: Replay MQTT captures through Suricata local rules
+        run: |
+          benign_logs=$(mktemp -d)
+          suricata -S soc/suricata/local-iot-mqtt.rules -k none -l "$benign_logs" -r demo/mqtt-benign.pcap
+          if [[ -s "$benign_logs/fast.log" ]]; then
+            cat "$benign_logs/fast.log"
+            exit 1
+          fi
+
+          fdi_logs=$(mktemp -d)
+          suricata -S soc/suricata/local-iot-mqtt.rules -k none -l "$fdi_logs" -r demo/mqtt-fdi-stealth.pcap
+          if [[ -s "$fdi_logs/fast.log" ]]; then
+            cat "$fdi_logs/fast.log"
+            exit 1
+          fi
+
+          susp_logs=$(mktemp -d)
+          suricata -S soc/suricata/local-iot-mqtt.rules -k none -l "$susp_logs" -r demo/mqtt-suspicious.pcap
+          cat "$susp_logs/fast.log"
+          for sid in "1:1000002:1" "1:1000003:1" "1:1000004:1" "1:1000005:1"; do
+            grep -Fq "[$sid]" "$susp_logs/fast.log"
+          done
+
+      - name: Verify Python ML window detector and 802.11 analyzer
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q -r soc/ml-engine/requirements.txt
+          .venv/bin/python soc/ml-engine/train_and_evaluate.py
+          .venv/bin/python demo/verify_offline.py
