@@ -52,17 +52,14 @@ See [architecture and packet mirroring](docs/architecture.md) for the namespace 
 - [Sample Suricata, ML, and `iptables -t mangle` logs from the VM run](logs/)
 - [Architecture notes](docs/architecture.md) · [Rebuild guide](docs/lab-guide.md) · [Evidence and detection limits](docs/evidence-and-limitations.md)
 
-<details>
-<summary>Lab capture: Grafana SOC timeline across scenarios S2–S4</summary>
+## Live SOC dashboard & packet captures
 
 ![Grafana dashboard showing risk score spikes, packet-rate burst during S4, Suricata EVE alerts, and ML JSONL alerts](assets/grafana-soc-timeline.png)
 
-Live capture from `192.168.50.30:3000` during the November 26, 2026 lab run.
-
-</details>
+*Grafana SOC dashboard (`192.168.50.30:3000`) captured during the November 26, 2026 run across scenarios S2–S4, correlating Prometheus anomaly metrics with Suricata `eve.json` and Python JSONL alert streams.*
 
 <details>
-<summary>Lab capture: low-rate false data injection (S3a) Z-score spike</summary>
+<summary>Additional capture: low-rate false data injection (S3a) Z-score spike</summary>
 
 ![Grafana panel showing kitchen temperature jumping to 94.5 C and sensor Z-score reaching 59.92 sigma](assets/grafana-fdi-zscore.png)
 
@@ -71,7 +68,7 @@ Five falsified readings sent 3 seconds apart stayed below packet-rate thresholds
 </details>
 
 <details>
-<summary>Lab capture: Wireshark verification after switching to MQTTS (TLS 1.3)</summary>
+<summary>Additional capture: Wireshark verification after switching to MQTTS (TLS 1.3)</summary>
 
 ![Wireshark capture on port 8883 showing encrypted TLS Application Data frames between 10.10.10.101-104 and 192.168.50.10](assets/wireshark-mqtts-tls.png)
 
