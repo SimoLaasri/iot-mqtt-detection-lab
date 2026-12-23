@@ -152,7 +152,7 @@ def evaluate_batch(batch: list[dict], model, scaler, window_sec: float = WINDOW_
     return {
         "is_anomaly": is_anomaly,
         "risk_score": risk_score,
-        "category": classify_reason(pkt_rate, auth_rej_sum, max_z),
+        "category": classify_reason(pkt_rate, auth_rej_sum, max_z) if is_anomaly else "normal",
         "external_ips": external_ips,
         "pkt_rate": pkt_rate,
         "iat_mean": iat_mean,
